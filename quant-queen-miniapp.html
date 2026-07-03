@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Quant Queen</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg:#0a0a0c;
+    --card:#141417;
+    --card-border:#232327;
+    --green:#3ddc84;
+    --red:#ff5c5c;
+    --amber:#e0b04e;
+    --text:#f2f2f2;
+    --sub:#8a8a92;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    padding-bottom:32px;
+  }
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 18px 10px;
+  }
+  header .title{ text-align:center; flex:1; }
+  header .title h1{ margin:0; font-size:17px; font-weight:700; letter-spacing:1px; }
+  header .title p{ margin:2px 0 0; font-size:12px; color:var(--sub); }
+  header .close{ color:#4da3ff; font-size:15px; background:none; border:none; }
+  header .dots{ color:#4da3ff; font-size:20px; background:none; border:none; }
+
+  .section-label{
+    font-size:11px; letter-spacing:2px; color:var(--sub);
+    padding:14px 18px 8px; text-transform:uppercase;
+  }
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:16px;
+    margin:0 14px;
+  }
+
+  .price-card{ padding:16px 18px; }
+  .price-card .row{ display:flex; justify-content:space-between; align-items:flex-start; }
+  .price-card .label{ font-size:11px; letter-spacing:2px; color:var(--sub); }
+  .price-card .price{ font-size:34px; font-weight:800; margin-top:4px; }
+  .live-pill{
+    background:#1c1c20; border:1px solid #2c2c31; color:#cfcfcf;
+    font-size:11px; padding:5px 10px; border-radius:20px; height:fit-content;
+  }
+  .live-pill.up::before{ content:"● "; color:var(--green); }
+  .live-pill.down::before{ content:"● "; color:var(--red); }
+
+  .stats-row{ display:flex; gap:10px; margin:12px 14px 0; }
+  .stat{
+    flex:1; background:var(--card); border:1px solid var(--card-border);
+    border-radius:14px; padding:14px 8px; text-align:center;
+  }
+  .stat .big{ font-size:20px; font-weight:800; }
+  .stat .big.green{ color:var(--green); }
+  .stat .small{ font-size:10px; letter-spacing:1px; color:var(--sub); margin-top:4px; }
+
+  .tags-card{ padding:14px 16px; margin-top:12px; }
+  .tags{ display:flex; flex-wrap:wrap; gap:8px; }
+  .tag{
+    font-size:12px; padding:6px 10px; border-radius:8px;
+    background:#1c1c20; border:1px solid #2a2a2f; color:#d8d8d8;
+  }
+  .tag.warn{ background:#3a2a10; color:var(--amber); border-color:#4a3618; }
+  .tag.risk{ background:#3a1414; color:var(--red); border-color:#4a1c1c; }
+
+  .status-bar{
+    margin:12px 14px 0; padding:12px 16px; border-radius:12px;
+    background:#10261b; border:1px solid #1d3a2a; color:var(--green);
+    font-size:13px; display:flex; align-items:center; gap:8px;
+  }
+  .status-bar .dot{ width:8px; height:8px; border-radius:50%; background:var(--green); }
+
+  .btn-row{ display:flex; gap:10px; margin:8px 14px 0; }
+  .btn{
+    flex:1; border-radius:14px; padding:16px 8px; text-align:center;
+    border:1px solid var(--card-border); background:var(--card);
+    font-size:14px; font-weight:600; color:var(--text);
+  }
+  .btn .icon{ font-size:20px; display:block; margin-bottom:6px; }
+  .btn.accept{ background:#10241a; border-color:#1e3a29; color:var(--green); }
+  .btn.reject{ background:#2a1414; border-color:#3d1c1c; color:var(--red); }
+  .btn.done{ background:#101a2a; border-color:#1e2c3a; color:var(--green); }
+  .btn:active{ transform:scale(0.97); }
+  .btn.selected{ outline:2px solid currentColor; }
+
+  .row3{ display:flex; gap:10px; margin:8px 14px 0; }
+  .row3 .btn{ padding:14px 4px; }
+
+  .swing-card{
+    margin:12px 14px 0; padding:14px; text-align:center; border-radius:14px;
+    background:var(--card); border:1px solid var(--card-border); font-size:13px;
+  }
+  .swing-card .bolt{ color:var(--amber); }
+
+  .freedom-card{ padding:18px 18px 14px; margin-top:10px; }
+  .freedom-card .top{ display:flex; justify-content:space-between; align-items:baseline; }
+  .freedom-card .top .label{ font-size:12px; letter-spacing:1px; color:var(--sub); }
+  .freedom-card .top .value{ font-style:italic; color:var(--amber); font-size:20px; }
+  input[type=range]{
+    width:100%; margin:14px 0 6px; -webkit-appearance:none; height:4px;
+    border-radius:2px; background:linear-gradient(90deg,#3a3a3a var(--pct,20%),#2a2a2a var(--pct,20%));
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:22px; height:22px; border-radius:50%;
+    background:var(--amber); cursor:pointer; border:3px solid #0a0a0c;
+  }
+  .freedom-card .hint{ font-size:11px; color:var(--sub); }
+
+  .updated{ text-align:center; font-size:11px; color:var(--sub); margin-top:14px; }
+  .demo-note{
+    margin:14px 14px 0; padding:10px 14px; border-radius:10px;
+    background:#1c1608; border:1px solid #3a2c10; color:var(--amber);
+    font-size:11px; text-align:center; line-height:1.6;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <button class="close" onclick="closeApp()">إغلاق</button>
+  <div class="title">
+    <h1>QUANT QUEEN</h1>
+    <p>mini app</p>
+  </div>
+  <button class="dots">⋯</button>
+</header>
+
+<div class="card price-card">
+  <div class="row">
+    <div>
+      <div class="label">XAU / USD</div>
+      <div class="price" id="price">-- . --</div>
+    </div>
+    <div class="live-pill" id="livePill">LIVE</div>
+  </div>
+</div>
+
+<div class="stats-row">
+  <div class="stat"><div class="big" id="confluence">-- --</div><div class="small">CONFLUENCE</div></div>
+  <div class="stat"><div class="big green">79%</div><div class="small">WIN RATE</div></div>
+  <div class="stat"><div class="big green">+2611$</div><div class="small">TOTAL P&amp;L</div></div>
+</div>
+
+<div class="card tags-card">
+  <div class="tags">
+    <span class="tag">EMA: neutral</span>
+    <span class="tag" id="atrTag">ATR: 2.6</span>
+    <span class="tag warn">Pin Bar</span>
+    <span class="tag">FVG</span>
+    <span class="tag risk">OB: ask_heavy</span>
+    <span class="tag">CVD: neutral_flow</span>
+  </div>
+</div>
+
+<div class="status-bar">
+  <span class="dot"></span> Auto-Trade Active · Min Score 4
+</div>
+
+<div class="section-label">Signal Response</div>
+<div class="btn-row">
+  <button class="btn accept" id="acceptBtn" onclick="handleSignal('accept')"><span class="icon">✅</span>Accept Signal</button>
+  <button class="btn reject" id="rejectBtn" onclick="handleSignal('reject')"><span class="icon">❌</span>Reject Signal</button>
+</div>
+
+<div class="section-label">Active Trade</div>
+<div class="row3">
+  <button class="btn" id="tpBtn" onclick="handleTrade('tp')"><span class="icon">🎯</span>TP Hit</button>
+  <button class="btn" id="slBtn" onclick="handleTrade('sl')"><span class="icon">🔴</span>SL Hit</button>
+  <button class="btn done" id="doneBtn" onclick="handleTrade('done')"><span class="icon">✅</span>Done</button>
+</div>
+
+<div class="section-label">Analysis</div>
+<div class="row3">
+  <button class="btn" onclick="showAnalysis('Setup')"><span class="icon">🎯</span>Setup</button>
+  <button class="btn" onclick="showAnalysis('Situ')"><span class="icon">👁️</span>Situ</button>
+  <button class="btn" onclick="showAnalysis('Update')"><span class="icon">🔍</span>Update</button>
+</div>
+
+<div class="swing-card"><span class="bolt">⚡</span> Swing Entry · 4H CVD + Deep OB</div>
+
+<div class="section-label">Agent Creativity</div>
+<div class="card freedom-card">
+  <div class="top">
+    <span class="label">STRATEGY FREEDOM</span>
+    <span class="value" id="freedomVal">20%</span>
+  </div>
+  <input type="range" id="freedomSlider" min="0" max="100" value="20" oninput="updateFreedom(this.value)">
+  <div class="hint">Conservative — heavily favors trained knowledge, rare exploration</div>
+</div>
+
+<div class="demo-note">
+  سعر الذهب حقيقي ولايف من gold-api.com. باقي المؤشرات (confluence, win rate, P&L...) ديمو، حيت خاصهم بوت/سيرفر حقيقي كايحسبهم من التداولات الفعلية.
+</div>
+
+<div class="updated" id="lastUpdated">—</div>
+
+<script>
+  const tg = window.Telegram?.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  function closeApp(){ if (tg) tg.close(); }
+
+  function haptic(type){
+    if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred(type || 'light');
+  }
+
+  let lastPrice = null;
+
+  async function fetchPrice(){
+    try{
+      const res = await fetch('https://api.gold-api.com/price/XAU');
+      const data = await res.json();
+      const price = data.price;
+      const el = document.getElementById('price');
+      const pill = document.getElementById('livePill');
+      el.textContent = price.toFixed(2);
+      if (lastPrice !== null){
+        pill.textContent = price > lastPrice ? '▲ LIVE' : price < lastPrice ? '▼ LIVE' : 'LIVE';
+        pill.className = 'live-pill ' + (price > lastPrice ? 'up' : price < lastPrice ? 'down' : '');
+      }
+      lastPrice = price;
+      document.getElementById('lastUpdated').textContent =
+        'آخر تحديث: ' + new Date().toLocaleTimeString('ar-MA');
+    }catch(e){
+      document.getElementById('price').textContent = '--.--';
+      document.getElementById('lastUpdated').textContent = 'تعذر جلب السعر: ' + (e.message || e);
+      console.error('fetchPrice error:', e);
+    }
+  }
+  fetchPrice();
+  setInterval(fetchPrice, 8000);
+
+  function sendData(payload){
+    if (tg?.sendData){
+      tg.sendData(JSON.stringify(payload));
+    } else {
+      console.log('sendData →', payload);
+    }
+  }
+
+  function handleSignal(action){
+    haptic(action === 'accept' ? 'light' : 'rigid');
+    sendData({ type:'signal_response', action });
+    if (tg?.showPopup){
+      tg.showPopup({ message: action === 'accept' ? 'تم قبول الإشارة' : 'تم رفض الإشارة' });
+    }
+  }
+
+  function handleTrade(action){
+    haptic('medium');
+    sendData({ type:'trade_update', action });
+  }
+
+  function showAnalysis(kind){
+    haptic('light');
+    sendData({ type:'analysis_request', kind });
+    if (tg?.showPopup){
+      tg.showPopup({ message: 'طلب تحليل: ' + kind });
+    }
+  }
+
+  function updateFreedom(val){
+    document.getElementById('freedomVal').textContent = val + '%';
+    document.getElementById('freedomSlider').style.setProperty('--pct', val + '%');
+    let hint = 'Conservative — heavily favors trained knowledge, rare exploration';
+    if (val > 66) hint = 'Aggressive — favors exploration, frequent new strategies';
+    else if (val > 33) hint = 'Balanced — mixes trained knowledge with exploration';
+    document.querySelector('.freedom-card .hint').textContent = hint;
+    sendData({ type:'strategy_freedom', value: Number(val) });
+  }
+</script>
+</body>
+</html>
